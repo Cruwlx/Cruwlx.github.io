@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crudel</title>
+  <meta name="theme-color" content="#080809" />
+  <link rel="icon" type="image/jpeg" href="assets/avatar.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Входная страница -->
+  <button id="entry-screen" class="entry-screen" type="button" aria-label="Click To Enter">
+    <span class="entry-text" id="entry-text">Click To Enter</span>
+  </button>
+
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- 3D-сцена -->
+  <main class="stage">
+    <section class="bio-card" id="bio-card" aria-label="Карточка профиля">
+      <div class="card-surface" id="card-surface" aria-hidden="true">
+        <div class="card-banner" id="card-banner">
+          <img id="banner-img" src="assets/banner.gif" alt="" />
+        </div>
+      </div>
+
+      <!-- Хедер: аватарка, никнейм, описание -->
+      <header class="card-header depth-md">
+        <img id="avatar-img" class="avatar" src="assets/avatar.jpg" alt="Аватар Crudel" />
+        <div class="profile-info">
+          <h1 class="nickname" id="nickname">Crudel</h1>
+          <p class="description" id="description">Holy vibecoded.</p>
+        </div>
+      </header>
+
+      <!-- 4 кнопки-ссылки снизу -->
+      <nav class="links-grid depth-sm" id="links-grid" aria-label="Ссылки"></nav>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

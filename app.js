@@ -2,6 +2,7 @@
   const cfg = window.BIO_CONFIG || {};
   const profile = cfg.profile || {};
   const theme = cfg.theme || {};
+  const music = cfg.music || {};
 
   const ICONS = {
     telegram:
@@ -30,11 +31,10 @@
     return Math.min(max, Math.max(min, value));
   }
 
-  // Заголовок и профиль
+  // Заголовок и анимация вкладки
   const baseTitle = cfg.pageTitle || profile.nickname || "Crudel";
   document.title = baseTitle;
 
-  // Анимированный юзернейм во вкладке браузера
   if (cfg.animateTitle && baseTitle.length > 1) {
     let idx = 1;
     let deleting = false;
@@ -44,27 +44,28 @@
       if (!deleting) {
         if (idx >= baseTitle.length) {
           deleting = true;
-          setTimeout(tickTitle, 1300);
+          setTimeout(tickTitle, 1800);
           return;
         }
         idx += 1;
-        setTimeout(tickTitle, 260);
+        setTimeout(tickTitle, 380);
       } else {
         if (idx <= 1) {
           deleting = false;
-          setTimeout(tickTitle, 420);
+          setTimeout(tickTitle, 650);
           return;
         }
         idx -= 1;
-        setTimeout(tickTitle, 170);
+        setTimeout(tickTitle, 280);
       }
     };
 
     tickTitle();
   }
 
+  // Профиль
+  const stack = document.getElementById("card-stack");
   const card = document.getElementById("bio-card");
-  const surface = document.getElementById("card-surface");
   const bannerWrap = document.getElementById("card-banner");
   const bannerImg = document.getElementById("banner-img");
   const avatarEl = document.getElementById("avatar-img");
@@ -84,9 +85,63 @@
     avatarEl.alt = `Аватар ${profile.nickname || "профиля"}`;
   }
   if (nicknameEl) nicknameEl.textContent = profile.nickname || "Crudel";
-  if (descriptionEl) descriptionEl.textContent = profile.description || "";
 
-  // Уведомление при копировании
+  // Описание: побуквенная анимация снизу вверх (стирание начинается с правой буквы, без мигания)
+  if (descriptionEl) {
+    const descText = profile.description || "";
+    descriptionEl.setAttribute("aria-label", descText);
+    descriptionEl.innerHTML = "";
+    [...descText].forEach((ch) => {
+      const span = document.createElement("span");
+      span.className = "desc-char";
+      span.textContent = ch === " " ? "\u00A0" : ch;
+      span.setAttribute("aria-hidden", "true");
+      descriptionEl.appendChild(span);
+    });
+  }
+
+  let descLoopTimer = null;
+  function startDescriptionAnimation() {
+    if (!descriptionEl) return;
+    const chars = [...descriptionEl.querySelectorAll(".desc-char")];
+    if (chars.length === 0) return;
+
+    const inStagger = 95;
+    const inDuration = 850;
+    const holdMs = 3400;
+    const outStagger = 85;
+    const outDuration = 620;
+
+    const runCycle = () => {
+      // Появление слева направо (стартует из пустого состояния)
+      chars.forEach((el, i) => {
+        el.classList.remove("is-out", "is-in");
+        el.style.animationDelay = `${i * inStagger}ms`;
+      });
+      void descriptionEl.offsetWidth;
+      chars.forEach((el) => el.classList.add("is-in"));
+
+      const inDone = (chars.length - 1) * inStagger + inDuration;
+      const outDone = (chars.length - 1) * outStagger + outDuration;
+
+      descLoopTimer = setTimeout(() => {
+        // Стирание справа налево (с самой правой буквы), без исчезновения и повторного появления
+        const last = chars.length - 1;
+        chars.forEach((el, i) => {
+          el.classList.remove("is-in");
+          el.style.animationDelay = `${(last - i) * outStagger}ms`;
+          el.classList.add("is-out");
+        });
+
+        descLoopTimer = setTimeout(runCycle, outDone + 480);
+      }, inDone + holdMs);
+    };
+
+    clearTimeout(descLoopTimer);
+    runCycle();
+  }
+
+  // Уведомление
   const toastEl = document.getElementById("toast");
   let toastTimer = null;
   function showToast(text) {
@@ -139,7 +194,83 @@
     });
   }
 
-  // Состояние плавного появления и 3D-наклона карточки
+  // Компактный музыкальный плеер (без паузы и перемотки)
+  const audioEl = document.getElementById("audio-el");
+  const playerEl = document.getElementById("music-player");
+  const playerBanner = document.getElementById("player-banner");
+  const playerCoverImg = document.getElementById("player-cover-img");
+  const playerTitle = document.getElementById("player-title");
+  const playerArtist = document.getElementById("player-artist");
+  const playerProgressFill = document.getElementById("player-progress-fill");
+  const btnMute = document.getElementById("btn-mute");
+  const iconVol = document.getElementById("icon-vol");
+  const iconMute = document.getElementById("icon-mute");
+  const playerVolume = document.getElementById("player-volume");
+
+  const musicReady = Boolean(music.enabled && music.src && audioEl && playerEl);
+  let lastVolume = clamp(Number(music.volume ?? 0.35), 0, 1);
+
+  function syncVolumeUI() {
+    if (!audioEl || !playerVolume || !iconVol || !iconMute) return;
+    const vol = audioEl.muted ? 0 : audioEl.volume;
+    playerVolume.value = String(vol);
+    playerVolume.style.setProperty("--fill", `${(vol * 100).toFixed(1)}%`);
+    const isMuted = vol <= 0.001;
+    iconVol.hidden = isMuted;
+    iconMute.hidden = !isMuted;
+  }
+
+  function syncProgressUI() {
+    if (!audioEl || !playerProgressFill) return;
+    const cur = audioEl.currentTime || 0;
+    const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+    const pct = dur > 0 ? (cur / dur) * 100 : 0;
+    playerProgressFill.style.width = `${pct.toFixed(2)}%`;
+  }
+
+  if (musicReady) {
+    playerEl.hidden = false;
+    audioEl.src = music.src;
+    audioEl.volume = lastVolume;
+
+    if (playerTitle) playerTitle.textContent = music.title || "Track";
+    if (playerArtist) {
+      playerArtist.textContent = music.artist || "";
+      playerArtist.hidden = !music.artist;
+    }
+    if (music.cover && playerCoverImg) {
+      playerCoverImg.src = music.cover;
+    } else if (playerBanner) {
+      playerBanner.style.display = "none";
+    }
+
+    syncVolumeUI();
+    syncProgressUI();
+
+    btnMute?.addEventListener("click", () => {
+      if (audioEl.muted || audioEl.volume <= 0.001) {
+        audioEl.muted = false;
+        audioEl.volume = lastVolume > 0.01 ? lastVolume : 0.35;
+      } else {
+        lastVolume = audioEl.volume;
+        audioEl.muted = true;
+      }
+      syncVolumeUI();
+    });
+
+    playerVolume?.addEventListener("input", () => {
+      const val = clamp(Number(playerVolume.value), 0, 1);
+      audioEl.volume = val;
+      audioEl.muted = val <= 0.001;
+      if (val > 0.01) lastVolume = val;
+      syncVolumeUI();
+    });
+
+    audioEl.addEventListener("timeupdate", syncProgressUI);
+    audioEl.addEventListener("loadedmetadata", syncProgressUI);
+  }
+
+  // Состояние плавного появления и 3D-наклона всего стека
   const maxAngle = Number(theme.tiltMaxAngle) || 22;
   const perspective = Number(theme.tiltPerspective) || 700;
   let isRevealed = false;
@@ -157,7 +288,8 @@
     isRevealed = true;
     targetScale = 1;
     targetOffsetY = 0;
-    card?.classList.add("is-visible");
+    stack?.classList.add("is-visible");
+    setTimeout(startDescriptionAnimation, 180);
   }
 
   // Входная страница "Click To Enter"
@@ -171,6 +303,9 @@
       if (entryScreen.classList.contains("is-hidden")) return;
       entryScreen.classList.add("is-hidden");
       setTimeout(revealBio, 140);
+      if (musicReady) {
+        audioEl.play().catch(() => {});
+      }
       window.removeEventListener("keydown", onKey);
     };
 
@@ -186,14 +321,13 @@
   }
 
   function updateTilt(clientX, clientY) {
-    if (!card || !isRevealed) return;
-    const rect = card.getBoundingClientRect();
+    if (!stack || !isRevealed) return;
+    const rect = stack.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
 
-    // Чувствительный радиус вокруг карточки, чтобы поворот был сразу хорошо виден
-    const rangeX = Math.max(rect.width * 0.7, 260);
-    const rangeY = Math.max(rect.height * 0.7, 220);
+    const rangeX = Math.max(rect.width * 0.72, 260);
+    const rangeY = Math.max(rect.height * 0.65, 260);
 
     const nx = clamp((clientX - cx) / rangeX, -1, 1);
     const ny = clamp((clientY - cy) / rangeY, -1, 1);
@@ -220,20 +354,13 @@
   window.addEventListener("touchend", resetTilt, { passive: true });
 
   function animateTilt() {
-    if (card) {
+    if (stack) {
       currentRx += (targetRx - currentRx) * 0.14;
       currentRy += (targetRy - currentRy) * 0.14;
       entryScale += (targetScale - entryScale) * 0.085;
       entryOffsetY += (targetOffsetY - entryOffsetY) * 0.085;
 
-      card.style.transform = `perspective(${perspective}px) translateY(${entryOffsetY.toFixed(2)}px) scale(${entryScale.toFixed(4)}) rotateX(${currentRx.toFixed(2)}deg) rotateY(${currentRy.toFixed(2)}deg)`;
-
-      // Сдвигаем тень противоположно наклону, чтобы усилить ощущение 3D-объёма
-      if (surface) {
-        const sx = (-currentRy * 1.4).toFixed(1);
-        const sy = (currentRx * 1.4 + 26).toFixed(1);
-        surface.style.boxShadow = `${sx}px ${sy}px 68px rgba(0, 0, 0, 0.76)`;
-      }
+      stack.style.transform = `perspective(${perspective}px) translateY(${entryOffsetY.toFixed(2)}px) scale(${entryScale.toFixed(4)}) rotateX(${currentRx.toFixed(2)}deg) rotateY(${currentRy.toFixed(2)}deg)`;
     }
     requestAnimationFrame(animateTilt);
   }

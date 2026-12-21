@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crudel</title>
-  <meta name="theme-color" content="#080809" />
+  <meta name="theme-color" content="#070709" />
   <link rel="icon" type="image/jpeg" href="assets/avatar.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
@@ -24,28 +24,80 @@
 
   <!-- 3D-сцена -->
   <main class="stage">
-    <section class="bio-card" id="bio-card" aria-label="Карточка профиля">
-      <div class="card-surface" id="card-surface" aria-hidden="true">
-        <div class="card-banner" id="card-banner">
-          <img id="banner-img" src="assets/banner.gif" alt="" />
+    <div class="card-stack" id="card-stack">
+      <!-- Основная карточка био -->
+      <section class="bio-card" id="bio-card" aria-label="Карточка профиля">
+        <div class="card-surface" id="card-surface" aria-hidden="true">
+          <div class="card-banner" id="card-banner">
+            <img id="banner-img" src="assets/banner.gif" alt="" />
+          </div>
         </div>
-      </div>
+        <div class="card-border card-border-subtle" aria-hidden="true"></div>
 
-      <!-- Хедер: аватарка, никнейм, описание -->
-      <header class="card-header depth-md">
-        <img id="avatar-img" class="avatar" src="assets/avatar.jpg" alt="Аватар Crudel" />
-        <div class="profile-info">
-          <h1 class="nickname" id="nickname">Crudel</h1>
-          <p class="description" id="description">Holy vibecoded.</p>
+        <!-- Хедер: аватарка, никнейм, описание -->
+        <header class="card-header depth-md">
+          <img id="avatar-img" class="avatar" src="assets/avatar.jpg" alt="Аватар Crudel" />
+          <div class="profile-info">
+            <h1 class="nickname" id="nickname">Crudel</h1>
+            <p class="description" id="description">Holy vibecoded.</p>
+          </div>
+        </header>
+
+        <!-- 4 кнопки-ссылки снизу -->
+        <nav class="links-grid depth-sm" id="links-grid" aria-label="Ссылки"></nav>
+      </section>
+
+      <!-- Компактный музыкальный плеер под био (без паузы и перемотки) -->
+      <section class="music-player" id="music-player" aria-label="Сейчас играет" hidden>
+        <div class="card-surface player-surface" aria-hidden="true">
+          <div class="card-banner player-banner" id="player-banner">
+            <img id="player-cover-img" src="assets/artworks-000178370153-ap5bcp-t500x500.png" alt="" />
+          </div>
         </div>
-      </header>
+        <div class="card-border card-border-subtle" aria-hidden="true"></div>
 
-      <!-- 4 кнопки-ссылки снизу -->
-      <nav class="links-grid depth-sm" id="links-grid" aria-label="Ссылки"></nav>
-    </section>
+        <div class="player-content depth-sm">
+          <div class="player-row">
+            <div class="player-titles">
+              <p class="player-title" id="player-title">injury</p>
+              <p class="player-artist" id="player-artist" hidden></p>
+            </div>
+
+            <div class="player-volume-wrap">
+              <button class="player-btn-vol" id="btn-mute" type="button" aria-label="Выключить или включить звук">
+                <svg id="icon-vol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+                <svg id="icon-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="22" y1="9" x2="16" y2="15"></line>
+                  <line x1="16" y1="9" x2="22" y2="15"></line>
+                </svg>
+              </button>
+              <input
+                type="range"
+                class="player-volume"
+                id="player-volume"
+                min="0"
+                max="1"
+                step="0.01"
+                value="0.35"
+                aria-label="Громкость"
+              />
+            </div>
+          </div>
+
+          <div class="player-track" aria-hidden="true">
+            <div class="player-track-fill" id="player-progress-fill"></div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <audio id="audio-el" preload="metadata" loop></audio>
 
   <script src="config.js"></script>
   <script src="app.js"></script>

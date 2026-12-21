@@ -1,12 +1,19 @@
 :root {
-  --bg: #080809;
-  --card-bg: #121214;
-  --btn-bg: #1b1b1f;
-  --btn-hover: #27272e;
+  --bg: #070709;
+  --card-bg: rgba(255, 255, 255, 0.055);
+  --btn-bg: rgba(255, 255, 255, 0.065);
+  --btn-hover: rgba(255, 255, 255, 0.14);
   --text: #f4f4f5;
-  --muted: #a1a1aa;
-  --banner-height: 124px;
-  --font-main: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --muted: rgba(232, 232, 238, 0.64);
+  --banner-height: 112px;
+  --player-banner-height: 62px;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --font-main: "Comfortaa", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Гарантированно скрывает элементы с [hidden], включая <svg> */
+[hidden] {
+  display: none !important;
 }
 
 *,
@@ -35,6 +42,24 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Мягкий статичный монохромный фон для чистого чтения блюра */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 36% at 32% 38%, rgba(255, 255, 255, 0.12), transparent 72%),
+    radial-gradient(34% 34% at 68% 64%, rgba(200, 204, 218, 0.1), transparent 72%),
+    radial-gradient(48% 42% at 50% 100%, rgba(160, 164, 180, 0.08), transparent 70%);
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
 /* ---------- Входная страница "Click To Enter" ---------- */
 .entry-screen {
   position: fixed;
@@ -47,6 +72,7 @@ body {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   color: var(--text);
+  font-family: var(--font-main);
   cursor: pointer;
   opacity: 1;
   transform: scale(1);
@@ -63,7 +89,7 @@ body {
 }
 
 .entry-text {
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   font-weight: 500;
   letter-spacing: 0.08em;
   color: rgba(244, 244, 245, 0.92);
@@ -111,25 +137,24 @@ body {
   pointer-events: none;
 }
 
-/* ---------- 3D-сцена и простой прямоугольник без обводки ---------- */
+/* ---------- 3D-сцена и стек карточек ---------- */
 .stage {
   position: relative;
   z-index: 10;
   width: 100%;
+  max-height: 100vh;
   padding: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow-y: auto;
 }
 
-.bio-card {
-  position: relative;
-  width: min(100%, 430px);
-  padding: calc(var(--banner-height) - 22px) 26px 26px;
-  border-radius: 14px;
+.card-stack {
+  width: min(100%, 420px);
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 12px;
   transform-style: preserve-3d;
   transform: perspective(700px) translateY(28px) scale(0.9) rotateX(0deg) rotateY(0deg);
   will-change: transform, opacity;
@@ -138,26 +163,84 @@ body {
   transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.bio-card.is-visible {
+.card-stack.is-visible {
   opacity: 1;
   pointer-events: auto;
 }
 
-.bio-card.no-banner {
-  padding-top: 26px;
+@property --border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
 }
 
+/* ---------- Общая поверхность стекла (без теней) ---------- */
 .card-surface {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   overflow: hidden;
   background: var(--card-bg);
+  backdrop-filter: blur(26px) saturate(135%);
+  -webkit-backdrop-filter: blur(26px) saturate(135%);
   transform: translateZ(0);
-  box-shadow: 0 26px 68px rgba(0, 0, 0, 0.72);
+  box-shadow: none;
   pointer-events: none;
 }
 
+/* Переливающаяся обводка только для карточки био */
+.card-border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  transform: translateZ(1px);
+  background: conic-gradient(
+    from var(--border-angle),
+    rgba(255, 255, 255, 0.08) 0deg,
+    rgba(255, 255, 255, 0.88) 55deg,
+    rgba(195, 210, 235, 0.52) 105deg,
+    rgba(255, 255, 255, 0.08) 170deg,
+    rgba(255, 255, 255, 0.08) 220deg,
+    rgba(220, 212, 240, 0.62) 280deg,
+    rgba(255, 255, 255, 0.14) 330deg,
+    rgba(255, 255, 255, 0.08) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: borderShimmer 5.5s linear infinite;
+}
+
+.card-border-subtle {
+  padding: 1px;
+  background: conic-gradient(
+    from var(--border-angle),
+    rgba(255, 255, 255, 0.03) 0deg,
+    rgba(255, 255, 255, 0.34) 55deg,
+    rgba(195, 210, 235, 0.2) 105deg,
+    rgba(255, 255, 255, 0.03) 170deg,
+    rgba(255, 255, 255, 0.03) 220deg,
+    rgba(220, 212, 240, 0.22) 280deg,
+    rgba(255, 255, 255, 0.06) 330deg,
+    rgba(255, 255, 255, 0.03) 360deg
+  );
+  animation: borderShimmer 8.5s linear infinite;
+}
+
+@keyframes borderShimmer {
+  to {
+    --border-angle: 360deg;
+  }
+}
+
+/* Верхний баннер-полоса, плавно уходящая в стекло */
 .card-banner {
   position: absolute;
   top: 0;
@@ -165,6 +248,8 @@ body {
   right: 0;
   height: var(--banner-height);
   overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 28%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 28%, transparent 100%);
 }
 
 .card-banner img {
@@ -173,19 +258,7 @@ body {
   object-fit: cover;
   object-position: center 42%;
   display: block;
-  opacity: 0.92;
-}
-
-.card-banner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(18, 18, 20, 0.08) 0%,
-    rgba(18, 18, 20, 0.35) 60%,
-    rgba(18, 18, 20, 1) 100%
-  );
+  opacity: 0.9;
 }
 
 .depth-sm {
@@ -196,51 +269,135 @@ body {
   transform: translateZ(34px);
 }
 
-/* ---------- Хедер: аватарка, никнейм, описание ---------- */
+/* ---------- Основная карточка био ---------- */
+.bio-card {
+  position: relative;
+  width: 100%;
+  padding: calc(var(--banner-height) - 24px) 20px 20px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transform-style: preserve-3d;
+}
+
+.bio-card.no-banner {
+  padding-top: 24px;
+}
+
 .card-header {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
 }
 
 .avatar {
-  width: 76px;
-  height: 76px;
+  width: 72px;
+  height: 72px;
   flex-shrink: 0;
   border-radius: 50%;
   object-fit: cover;
   object-position: center 32%;
   display: block;
   background: #1a1a1d;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58);
 }
 
 .profile-info {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .nickname {
-  font-size: 1.48rem;
+  display: inline-block;
+  width: fit-content;
+  font-size: 1.44rem;
   font-weight: 700;
-  line-height: 1.18;
-  letter-spacing: -0.02em;
-  color: var(--text);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(
+      105deg,
+      #ffffff 0% 34%,
+      #a1a1aa 45%,
+      #5f5f6a 50%,
+      #a1a1aa 55%,
+      #ffffff 66% 100%
+    )
+    repeat-x 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fx-chrome 5.5s linear infinite;
+}
+
+@keyframes fx-chrome {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
 }
 
 .description {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.45;
+  min-height: 1.45em;
   color: var(--muted);
   word-break: break-word;
+  overflow: visible;
+}
+
+.desc-char {
+  display: inline-block;
+  will-change: transform, opacity, filter;
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(5px);
+}
+
+.desc-char.is-in {
+  animation: appleCharIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Держим видимое состояние во время ожидания animation-delay, чтобы не было скачков */
+.desc-char.is-out {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+  animation: appleCharOut 0.62s cubic-bezier(0.45, 0, 0.72, 0.25) forwards;
+}
+
+@keyframes appleCharIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes appleCharOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-9px);
+    filter: blur(5px);
+  }
 }
 
 /* ---------- 4 кнопки снизу ---------- */
@@ -248,41 +405,221 @@ body {
   position: relative;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 
 .link-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  height: 46px;
-  padding: 0 14px;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
   border: 0;
   border-radius: 10px;
   background: var(--btn-bg);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
   color: var(--text);
   font-family: var(--font-main);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  transition: background 0.18s ease, transform 0.18s ease;
+  transform: scale(1);
+  will-change: transform;
+  transition:
+    transform 0.42s var(--spring),
+    background 0.22s ease;
 }
 
 .link-btn svg {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+  display: block;
   opacity: 0.92;
+  transition: transform 0.42s var(--spring);
 }
 
 .link-btn:hover,
 .link-btn:focus-visible {
   outline: none;
   background: var(--btn-hover);
-  transform: translateY(-2px);
+  transform: scale(1.05) translateY(-2px);
+}
+
+.link-btn:hover svg,
+.link-btn:focus-visible svg {
+  transform: scale(1.1);
+}
+
+.link-btn:active {
+  transform: scale(0.95);
+  transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), background 0.12s ease;
+}
+
+/* ---------- Компактный музыкальный плеер под био ---------- */
+.music-player {
+  position: relative;
+  width: 100%;
+  padding: calc(var(--player-banner-height) - 12px) 20px 14px;
+  border-radius: 14px;
+  transform-style: preserve-3d;
+}
+
+/* Обложка — именно верхний хедер, как баннер в основной карточке */
+.player-banner {
+  height: var(--player-banner-height);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 26%, transparent 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.95) 26%, transparent 100%);
+}
+
+.player-banner img {
+  object-position: center center;
+}
+
+.player-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.player-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.player-title {
+  font-family: var(--font-main);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.34em;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-artist {
+  font-size: 0.78rem;
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Громкость */
+.player-volume-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.player-btn-vol {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transform: scale(1);
+  transition:
+    transform 0.42s var(--spring),
+    background 0.2s ease;
+}
+
+.player-btn-vol svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+.player-btn-vol:hover,
+.player-btn-vol:focus-visible {
+  outline: none;
+  background: rgba(255, 255, 255, 0.12);
+  transform: scale(1.1);
+}
+
+.player-btn-vol:active {
+  transform: scale(0.92);
+  transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.player-volume {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 68px;
+  height: 3px;
+  border-radius: 999px;
+  cursor: pointer;
+  outline: none;
+  --fill: 35%;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.9) var(--fill),
+    rgba(255, 255, 255, 0.18) var(--fill),
+    rgba(255, 255, 255, 0.18) 100%
+  );
+}
+
+.player-volume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.3s var(--spring);
+}
+
+.player-volume:hover::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+
+.player-volume::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+/* Неинтерактивная полоса прогресса трека */
+.player-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.player-track-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.9);
+  transition: width 0.25s linear;
 }
 
 /* ---------- Уведомление ---------- */
@@ -294,7 +631,9 @@ body {
   transform: translate(-50%, 12px);
   padding: 8px 14px;
   border-radius: 8px;
-  background: #1b1b1f;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   color: var(--text);
   font-size: 0.8rem;
   opacity: 0;
@@ -310,22 +649,31 @@ body {
 /* ---------- Адаптация под узкие экраны ---------- */
 @media (max-width: 420px) {
   :root {
-    --banner-height: 108px;
+    --banner-height: 98px;
+    --player-banner-height: 54px;
   }
 
   .bio-card {
-    padding-left: 20px;
-    padding-right: 20px;
-    padding-bottom: 22px;
-    gap: 18px;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-bottom: 16px;
+    gap: 14px;
+  }
+
+  .music-player {
+    padding: calc(var(--player-banner-height) - 12px) 16px 12px;
   }
 
   .avatar {
-    width: 66px;
-    height: 66px;
+    width: 64px;
+    height: 64px;
   }
 
   .links-grid {
     grid-template-columns: 1fr;
+  }
+
+  .player-volume {
+    width: 54px;
   }
 }

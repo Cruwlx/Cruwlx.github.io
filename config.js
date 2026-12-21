@@ -43,6 +43,16 @@ window.BIO_CONFIG = {
     },
   ],
 
+  // Фоновая музыка и плеер под карточкой био
+  music: {
+    enabled: true,
+    title: "injury",
+    artist: "",
+    src: "assets/Isaak-Kaasi-Swingin_-Spathiphyllums.mp3",
+    cover: "assets/artworks-000178370153-ap5bcp-t500x500.png",
+    volume: 0.35, // Начальная громкость (от 0 до 1)
+  },
+
   // 3D-наклон карточки в сторону курсора и фон
   theme: {
     tiltMaxAngle: 22,       // Максимальный угол 3D-наклона (в градусах)
